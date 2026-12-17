@@ -15,7 +15,49 @@
         <p class="subtitle">اختر لعبتك المفضلة وابدأ التحدي مع أصدقائك</p>
       </div>
       <button id="global-home-btn" class="secondary hidden" onclick="goToHub()">القائمة الرئيسية</button>
+
     </header>
+        <header class="topbar">
+      <div>
+        <h1>ألعاب السهرة</h1>
+        <p class="subtitle">اختر لعبتك المفضلة وابدأ التحدي مع أصدقائك</p>
+      </div>
+      <button id="global-home-btn" class="secondary hidden" onclick="goToHub()">القائمة الرئيسية</button>
+          <!-- ===== Online Room Bar ===== -->
+    <section id="online-bar" class="panel" style="margin-bottom: 18px;">
+      <div class="section-head" style="margin-bottom: 10px;">
+        <div>
+          <h2 style="font-size: 18px; margin: 0;">اللعب أونلاين</h2>
+          <p class="muted" style="margin: 4px 0 0;">أنشئ غرفة وشارك الكود أو الرابط مع أصدقائك.</p>
+        </div>
+        <span class="badge" id="online-status-badge">غير متصل</span>
+      </div>
+
+      <div class="two-col" style="margin: 10px 0;">
+        <label>
+          اسمك في الغرفة
+          <input id="online-name-input" type="text" value="لاعب" maxlength="20" />
+        </label>
+        <label>
+          كود الغرفة للانضمام
+          <input id="online-code-input" type="text" placeholder="ABC123" maxlength="10" />
+        </label>
+      </div>
+
+      <div class="center-actions" style="margin-top: 10px; justify-content: flex-start;">
+        <button id="online-create-btn" class="primary">إنشاء غرفة جديدة</button>
+        <button id="online-join-btn" class="secondary">انضمام بالكود</button>
+        <button id="online-copy-btn" class="secondary hidden">نسخ رابط الغرفة</button>
+        <button id="online-leave-btn" class="secondary hidden">مغادرة الغرفة</button>
+      </div>
+
+      <div id="online-room-info" class="hidden" style="margin-top: 12px; padding: 10px 14px; background: var(--screen-bg); border-radius: 12px; border: 1px solid var(--border);">
+        <div>كود الغرفة: <strong id="online-room-code">—</strong></div>
+        <div style="margin-top: 6px;">اللاعبون: <strong id="online-players-list">—</strong></div>
+      </div>
+    </section>
+    </header>
+    
 
     <!-- ==================== 0. GAME HUB ==================== -->
     <section id="hub-screen" class="hub-screen">
@@ -591,11 +633,9 @@
 
   <script src="questions.js"></script>
   <script>
-  
-  window.ASBGHM_PARTY_HOST = "https://asbghm-party.7nfe10.workers.dev/";
-</script>
-<script type="module" src="online.js"></script>
-<script src="game.js"></script>
+    window.ASBGHM_PARTY_HOST = "https://asbghm-party.7nfe10-git.workers.dev";
+  </script>
+  <script type="module" src="online.js"></script>
   <script src="game.js"></script>
 </body>
 </html>
