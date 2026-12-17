@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ألعاب السهرة — محلياً</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app">
+    <!-- ===== Top Header ===== -->
+    <header class="topbar">
+      <div>
+        <h1>ألعاب السهرة</h1>
+        <p class="subtitle">اختر لعبتك المفضلة وابدأ التحدي مع أصدقائك</p>
+      </div>
+      <button id="global-home-btn" class="secondary hidden" onclick="goToHub()">القائمة الرئيسية</button>
+    </header>
+
+    <!-- ==================== 0. GAME HUB ==================== -->
+    <section id="hub-screen" class="hub-screen">
+      <div class="hub-intro">
+        <h2>اختر اللعبة</h2>
+        <p class="muted">أربع ألعاب جماعية تعمل مباشرة على المتصفح بدون إنترنت.</p>
+      </div>
+
+      <div class="hub-grid">
+        <!-- Game 1: Trivia -->
+        <article class="hub-card available" id="card-trivia">
+          <div class="hub-card-top">
+            <span class="hub-badge active-badge-hub">جاهزة للعب</span>
+            <span class="hub-icon">🏆</span>
+          </div>
+          <h3>سؤال وجواب (ألعاب السباقات)</h3>
+          <p>
+            فئات متعددة، فريقان، بطاقات مساعدة، وبطاقة وايلد «اختيارات متعددة». اختر الفئات ووزّع بطاقات المساعدة وتنافس على النقاط.
+          </p>
+          <button class="primary big full-width" onclick="openTriviaFlow()">العب الآن</button>
+        </article>
+
+        <!-- Game 2: Family Feud -->
+        <article class="hub-card available" id="card-feud">
+          <div class="hub-card-top">
+            <span class="hub-badge active-badge-hub">جاهزة للعب</span>
+            <span class="hub-icon">👨‍👩‍👧‍👦</span>
+          </div>
+          <h3>فاملي فيود (Family Feud)</h3>
+          <p>
+            أسئلة استطلاع حقيقية من بيانات ProtoQA: اكشف الإجابات الأكثر شيوعاً، اجمع نقاط الجولة، واحذر 3 أخطاء تمنح الخصم فرصة السرقة.
+          </p>
+          <button class="primary big full-width" onclick="openFeudFlow()">العب الآن</button>
+        </article>
+
+        <!-- Game 3: Leaderboard -->
+        <article class="hub-card available" id="card-leaderboard">
+          <div class="hub-card-top">
+            <span class="hub-badge active-badge-hub">جاهزة للعب</span>
+            <span class="hub-icon">⚽</span>
+          </div>
+          <h3>لعبة المتصدرين (الإجابات النارية)</h3>
+          <p>
+            يكتب كل لاعب إجابته بالتبادل (مثل الفائزين بالكرة الذهبية). الإجابات القديمة والنادرة تمنح نقاطاً أعلى من الأسماء الشائعة الحديثة.
+          </p>
+          <button class="primary big full-width" onclick="openLeaderboardFlow()">العب الآن</button>
+        </article>
+
+        <!-- Game 4: Impostor -->
+        <article class="hub-card available" id="card-impostor">
+          <div class="hub-card-top">
+            <span class="hub-badge active-badge-hub">جاهزة للعب</span>
+            <span class="hub-icon">🕵️</span>
+          </div>
+          <h3>من هو خارج الدائرة؟ (الجاسوس)</h3>
+          <p>
+            كل اللاعبين يحصلون على نفس الكلمة السرية، إلا واحداً يحصل على كلمة مشابهة من نفس المجال. اسألوا، ناقشوا، وصوّتوا لاكتشاف الجاسوس!
+          </p>
+          <button class="primary big full-width" onclick="openImpostorFlow()">العب الآن</button>
+        </article>
+      </div>
+    </section>
+
+    <!-- ==================== GAME 3: LEADERBOARD ==================== -->
+    <section id="leaderboard-screen" class="hidden">
+      <div id="lb-setup" class="panel setup-panel">
+        <h2>لعبة المتصدرين (الإجابات النارية)</h2>
+        <p class="muted">
+          يتناوب اللاعبون على كتابة الإجابات الصحيحة. الإجابات القديمة أو النادرة تساوي نقاطاً أعلى بكثير من الإجابات الشائعة الحديثة.
+        </p>
+
+        <div class="two-col">
+          <label>
+            اسم اللاعب / الفريق الأول
+            <input id="lb-player-a-input" type="text" value="اللاعب الأول" maxlength="20" />
+          </label>
+          <label>
+            اسم اللاعب / الفريق الثاني
+            <input id="lb-player-b-input" type="text" value="اللاعب الثاني" maxlength="20" />
+          </label>
+        </div>
+
+        <div class="two-col">
+          <label>
+            اختر الموضوع
+            <select id="lb-topic-select"></select>
+          </label>
+          <label>
+            عدد المحاولات لكل لاعب
+            <select id="lb-turns-select">
+              <option value="4">4 محاولات لكل لاعب (سريعة)</option>
+              <option value="5" selected>5 محاولات لكل لاعب (متوسطة)</option>
+              <option value="7">7 محاولات لكل لاعب (طويلة)</option>
+              <option value="10">10 محاولات لكل لاعب (تحدي كامل)</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="center-actions">
+          <button class="secondary" onclick="goToHub()">رجوع للرئيسية</button>
+          <button id="lb-start-btn" class="primary big">ابدأ التحدي</button>
+        </div>
+      </div>
+
+      <div id="lb-game" class="hidden">
+        <div class="scoreboard">
+          <div class="team-card" id="lb-player-a-card">
+            <div class="team-name" id="lb-player-a-label">اللاعب الأول</div>
+            <div class="team-score" id="lb-player-a-score">0</div>
+          </div>
+
+          <div class="turn-badge" id="lb-turn-indicator">دور: اللاعب الأول</div>
+
+          <div class="team-card" id="lb-player-b-card">
+            <div class="team-name" id="lb-player-b-label">اللاعب الثاني</div>
+            <div class="team-score" id="lb-player-b-score">0</div>
+          </div>
+        </div>
+
+        <div class="panel lb-panel">
+          <div class="lb-top-info">
+            <span class="badge" id="lb-topic-badge">الموضوع</span>
+            <span class="badge" id="lb-turns-left-badge">المحاولات المتبقية</span>
+            <div class="lb-timer" id="lb-timer">30</div>
+          </div>
+
+          <h2 id="lb-prompt-title" class="lb-prompt-title"></h2>
+          <p class="muted lb-hint-text" id="lb-topic-hint"></p>
+
+          <div id="lb-feedback" class="lb-feedback hidden"></div>
+
+          <div class="lb-input-row">
+            <input
+              id="lb-guess-input"
+              type="text"
+              placeholder="اكتب اسم الإجابة (عربي أو إنجليزي) ثم اضغط Enter..."
+              autocomplete="off"
+            />
+            <button id="lb-guess-btn" class="primary big">إرسال الإجابة</button>
+            <button id="lb-pass-btn" class="secondary">تخطي الدور</button>
+          </div>
+
+          <div class="lb-stats-row">
+            <span class="badge" id="lb-found-count">الإجابات المكتشفة: 0</span>
+            <span class="badge" id="lb-last-points">آخر نقاط: —</span>
+          </div>
+
+          <div class="lb-discovered-wrap">
+            <h3>سجل الإجابات المكتشفة (مرتب حسب النقاط)</h3>
+            <div id="lb-discovered-list" class="lb-discovered-list"></div>
+          </div>
+
+          <div class="center-actions">
+            <button id="lb-next-round-btn" class="primary big hidden">الجولة التالية</button>
+          </div>
+        </div>
+
+        <div class="footer-actions">
+          <button class="secondary" onclick="goToHub()">القائمة الرئيسية</button>
+          <button id="lb-reset-btn" class="secondary">إعادة التحدي</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== GAME 2: FAMILY FEUD ==================== -->
+    <section id="feud-screen" class="hidden">
+      <div id="feud-setup" class="panel setup-panel">
+        <h2>فاملي فيود (Family Feud)</h2>
+        <p class="muted">
+          الأسئلة والإجابات مأخوذة من مشروع ProtoQA (رخصة CC BY 4.0). أدخل أسماء الفريقين وابدأ 5 جولات.
+        </p>
+
+        <div class="two-col">
+          <label>
+            اسم الفريق الأول
+            <input id="feud-team-a-input" type="text" value="الفريق أ" maxlength="20" />
+          </label>
+          <label>
+            اسم الفريق الثاني
+            <input id="feud-team-b-input" type="text" value="الفريق ب" maxlength="20" />
+          </label>
+        </div>
+
+        <div class="center-actions">
+          <button class="secondary" onclick="goToHub()">رجوع للرئيسية</button>
+          <button id="feud-start-btn" class="primary big">ابدأ فاملي فيود</button>
+        </div>
+      </div>
+
+      <div id="feud-game" class="hidden">
+        <div class="scoreboard">
+          <div class="team-card" id="feud-team-a-card">
+            <div class="team-name" id="feud-team-a-label">الفريق أ</div>
+            <div class="team-score" id="feud-team-a-score">0</div>
+          </div>
+
+          <div class="turn-badge" id="feud-turn-indicator">دور: الفريق أ</div>
+
+          <div class="team-card" id="feud-team-b-card">
+            <div class="team-name" id="feud-team-b-label">الفريق ب</div>
+            <div class="team-score" id="feud-team-b-score">0</div>
+          </div>
+        </div>
+
+        <div class="panel feud-panel">
+          <div class="feud-round-info">
+            <span class="badge" id="feud-round-badge">الجولة 1</span>
+            <span class="badge" id="feud-bank-badge">نقاط الجولة: 0</span>
+            <span class="feud-strikes" id="feud-strikes"></span>
+          </div>
+
+          <h2 id="feud-question" class="feud-question"></h2>
+
+          <div id="feud-answers-board" class="feud-answers-board"></div>
+
+          <div id="feud-steal-banner" class="feud-steal-banner hidden"></div>
+
+          <div id="feud-controls" class="feud-controls">
+            <input
+              id="feud-guess-input"
+              type="text"
+              placeholder="اكتب الإجابة بالإنجليزية ثم اضغط تحقق..."
+              autocomplete="off"
+            />
+            <button id="feud-guess-btn" class="primary">تحقق من الإجابة</button>
+            <button id="feud-strike-btn" class="danger">خطأ (Strike)</button>
+          </div>
+
+          <div class="center-actions">
+            <button id="feud-next-round-btn" class="primary big hidden">الجولة التالية</button>
+          </div>
+        </div>
+
+        <div class="footer-actions">
+          <button class="secondary" onclick="goToHub()">القائمة الرئيسية</button>
+          <button id="feud-reset-btn" class="secondary">إعادة اللعبة</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== GAME 1: TRIVIA FLOW ==================== -->
+    <section id="step-names" class="panel setup-panel hidden">
+      <h2>1. أسماء الفريقين</h2>
+      <p class="muted">أدخل أسماء الفريقين للبدء في لعبة «سؤال وجواب».</p>
+
+      <div class="two-col">
+        <label>
+          اسم الفريق الأول
+          <input id="team-a-input" type="text" value="الفريق أ" maxlength="20" />
+        </label>
+        <label>
+          اسم الفريق الثاني
+          <input id="team-b-input" type="text" value="الفريق ب" maxlength="20" />
+        </label>
+      </div>
+
+      <div class="center-actions">
+        <button class="secondary" onclick="goToHub()">رجوع للرئيسية</button>
+        <button id="to-categories-btn" class="primary big">التالي: اختيار الفئات</button>
+      </div>
+    </section>
+
+    <section id="step-categories" class="panel hidden">
+      <div class="section-head">
+        <div>
+          <h2>2. مكتبة الفئات</h2>
+          <p class="muted">اختر الفئات التي تريد اللعب بها (3 فئات على الأقل).</p>
+        </div>
+        <div class="head-actions">
+          <span class="badge" id="selected-cat-count">المختار: 0</span>
+          <button id="select-random-cats-btn" class="secondary">اختيار 6 عشوائياً</button>
+          <button id="clear-cats-btn" class="secondary">مسح التحديد</button>
+        </div>
+      </div>
+
+      <div id="category-library" class="category-library"></div>
+
+      <div class="center-actions step-footer">
+        <button id="back-to-names-btn" class="secondary">رجوع</button>
+        <button id="to-help-btn" class="primary big">التالي: اختيار وسائل المساعدة</button>
+      </div>
+    </section>
+
+    <section id="step-help" class="panel hidden">
+      <div class="section-head">
+        <div>
+          <h2>3. لكل فريق: ثلاث فرص لقلب النتيجة</h2>
+          <p class="muted">اختر 3 وسائل مساعدة لكل فريق. بطاقة «اختيارات متعددة» تُستخدم مرة واحدة فقط.</p>
+        </div>
+        <button id="deal-help-btn" class="secondary">توزيع 3 بطاقات عشوائياً لكل فريق</button>
+      </div>
+
+      <div class="help-lobby">
+        <div class="help-column">
+          <div class="help-col-head">
+            <h3 id="help-team-a-title">الفريق أ</h3>
+            <span class="badge" id="team-a-help-count">0 / 3</span>
+          </div>
+          <div id="team-a-help-grid" class="help-grid"></div>
+        </div>
+
+        <div class="help-column">
+          <div class="help-col-head">
+            <h3 id="help-team-b-title">الفريق ب</h3>
+            <span class="badge" id="team-b-help-count">0 / 3</span>
+          </div>
+          <div id="team-b-help-grid" class="help-grid"></div>
+        </div>
+      </div>
+
+      <div class="center-actions step-footer">
+        <button id="back-to-cats-btn" class="secondary">رجوع</button>
+        <button id="start-game-btn" class="primary big">ابدأ اللعبة الآن</button>
+      </div>
+    </section>
+
+    <section id="game-screen" class="hidden">
+      <div class="scoreboard">
+        <div class="team-card" id="team-a-card">
+          <div class="team-name" id="team-a-label">الفريق أ</div>
+          <div class="team-score" id="team-a-score">0</div>
+          <div class="team-help-pills" id="team-a-help-pills"></div>
+        </div>
+
+        <div class="turn-badge" id="turn-indicator">دور: الفريق أ</div>
+
+        <div class="team-card" id="team-b-card">
+          <div class="team-name" id="team-b-label">الفريق ب</div>
+          <div class="team-score" id="team-b-score">0</div>
+          <div class="team-help-pills" id="team-b-help-pills"></div>
+        </div>
+      </div>
+
+      <div id="board" class="board"></div>
+
+      <div class="footer-actions">
+        <button class="secondary" onclick="goToHub()">القائمة الرئيسية</button>
+        <button id="reset-btn" class="secondary">إعادة ضبط اللعبة</button>
+      </div>
+    </section>
+
+    <!-- ===== Question Modal ===== -->
+    <div id="question-modal" class="modal hidden" role="dialog" aria-modal="true" aria-hidden="true">
+      <div class="modal-card">
+        <div class="modal-top">
+          <span id="modal-category"></span>
+          <span id="modal-value"></span>
+        </div>
+
+        <div class="modal-status-row">
+          <div id="timer" class="timer">45</div>
+          <div id="active-help-badges" class="active-help-badges"></div>
+        </div>
+
+        <h2 id="question-text">السؤال</h2>
+
+        <div id="hint-box" class="hint-box hidden">
+          <span>💡 تلميح:</span>
+          <strong id="hint-text"></strong>
+        </div>
+
+        <div id="choices-box" class="choices-box hidden">
+          <p class="choices-label">اختر إجابة (اختيارات متعددة):</p>
+          <div id="choices-grid" class="choices-grid"></div>
+        </div>
+
+        <div id="answer-box" class="answer hidden">
+          <span>الإجابة الصحيحة:</span>
+          <strong id="answer-text"></strong>
+        </div>
+
+        <div class="modal-help-bar">
+          <span class="help-bar-label">وسائل مساعدة الفريق الحالي:</span>
+          <div id="modal-help-buttons" class="modal-help-buttons"></div>
+        </div>
+
+        <div class="modal-actions">
+          <button id="reveal-btn" class="primary">إظهار الإجابة</button>
+          <button id="correct-btn" class="success hidden">إجابة صحيحة</button>
+          <button id="wrong-btn" class="danger hidden">إجابة خاطئة</button>
+          <button id="close-btn" class="secondary">إغلاق</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== Winner Modal ===== -->
+    <div id="winner-modal" class="modal hidden" role="dialog" aria-modal="true">
+      <div class="modal-card winner-card">
+        <h2>انتهت اللعبة</h2>
+        <p id="winner-text"></p>
+        <div class="center-actions">
+          <button id="play-again-same-btn" class="primary big">إعادة اللعب بنفس الإعدادات</button>
+          <button id="play-new-setup-btn" class="secondary big">تغيير الفئات والبطاقات</button>
+          <button class="secondary big" onclick="goToHub()">القائمة الرئيسية</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== GAME 4: IMPOSTOR ==================== -->
+    <section id="impostor-screen" class="hidden">
+      <div id="imp-setup" class="panel setup-panel">
+        <h2>من هو خارج الدائرة؟ (الجاسوس)</h2>
+        <p class="muted">
+          الجميع يحصل على كلمة واحدة، والجاسوس فقط يحصل على كلمة مزيفة من نفس المجال (مثال: «كرة القدم» للجميع و«كرة السلة» للجاسوس). مرّر الجهاز لكل لاعب لرؤية بطاقته.
+        </p>
+
+        <div class="two-col">
+          <label>
+            عدد اللاعبين
+            <select id="imp-player-count">
+              <option value="3">3 لاعبين</option>
+              <option value="4" selected>4 لاعبين</option>
+              <option value="5">5 لاعبين</option>
+              <option value="6">6 لاعبين</option>
+              <option value="7">7 لاعبين</option>
+              <option value="8">8 لاعبين</option>
+            </select>
+          </label>
+          <label>
+            عدد الجواسيس
+            <select id="imp-impostor-count">
+              <option value="1" selected>جاسوس واحد (الوضع الكلاسيكي)</option>
+              <option value="2">جاسوسان (للأعداد 5+)</option>
+            </select>
+          </label>
+        </div>
+
+        <label style="margin-bottom: 14px;">
+          أسماء اللاعبين (افصل بينهم بفاصلة)
+          <input id="imp-player-names" type="text" value="تركي, 3wafy, TopGun, سلمان" maxlength="160" />
+        </label>
+
+        <div class="center-actions">
+          <button class="secondary" onclick="goToHub()">رجوع للرئيسية</button>
+          <button id="imp-start-btn" class="primary big">ابدأ توزيع الأدوار</button>
+        </div>
+      </div>
+
+      <div id="imp-roles" class="panel setup-panel hidden">
+        <div class="imp-stepper">
+          <span class="imp-step active">1. الأدوار</span>
+          <span class="imp-step">2. السوالف</span>
+          <span class="imp-step">3. التصويت</span>
+          <span class="imp-step">4. التخمين</span>
+          <span class="imp-step">5. النتيجة</span>
+        </div>
+
+        <div class="imp-pass-box">
+          <p class="muted">مرّر الجهاز إلى:</p>
+          <h2 id="imp-current-player-name">اللاعب</h2>
+          <div id="imp-card-closed" class="imp-secret-card">
+            <span class="imp-card-icon">🃏</span>
+            <p>اضغط لكشف كلمتك السرية (تأكد أن الآخرين لا يرون الشاشة)</p>
+            <button id="imp-reveal-card-btn" class="primary big">اكشف الكلمة</button>
+          </div>
+          <div id="imp-card-open" class="imp-secret-card imp-revealed hidden">
+            <span class="badge" id="imp-card-category">المجال</span>
+            <h3 id="imp-card-word">الكلمة السرية</h3>
+            <p class="muted">احفظ الكلمة جيداً ثم أخفِ البطاقة ومرّر الجهاز للاعب التالي.</p>
+            <button id="imp-hide-card-btn" class="secondary big">تم، أخفِ ومرّر</button>
+          </div>
+        </div>
+
+        <div class="center-actions">
+          <button class="secondary" onclick="goToHub()">إلغاء</button>
+        </div>
+      </div>
+
+      <div id="imp-discussion" class="hidden">
+        <div class="imp-stepper-wrap">
+          <div class="imp-stepper">
+            <span class="imp-step done">✓ الأدوار</span>
+            <span class="imp-step active">2. السوالف</span>
+            <span class="imp-step">3. التصويت</span>
+            <span class="imp-step">4. التخمين</span>
+            <span class="imp-step">5. النتيجة</span>
+          </div>
+        </div>
+
+        <div class="imp-board">
+          <div class="imp-board-top">
+            <span class="imp-board-tagline">خلّ السؤال ذكي... مو واضح بزيادة</span>
+          </div>
+
+          <div class="imp-table-stage">
+            <div class="imp-table-ring" id="imp-table-ring"></div>
+            <div class="imp-table-center">
+              <span class="imp-round-label" id="imp-round-label">السؤال 1</span>
+              <div class="imp-turn-duel">
+                <span class="imp-asker-name" id="imp-asker-display">3wafy</span>
+                <span class="imp-duel-label">يسأل ←</span>
+                <span class="imp-answerer-name" id="imp-answerer-display">تركي</span>
+              </div>
+              <span class="imp-host-hint">المضيف يحرّك الأدوار</span>
+            </div>
+          </div>
+
+          <div class="imp-banner">وقت السوالف مفتوح</div>
+
+          <div class="imp-prompt-box">
+            <div class="imp-prompt-text-wrap">
+              <span class="imp-prompt-sub">محتار وش تسأل؟</span>
+              <strong id="imp-suggested-question" class="imp-prompt-main">لو وصفتها بكلمة وحدة، وش تقول؟</strong>
+            </div>
+            <button id="imp-next-prompt-btn" class="secondary">سؤال ثاني</button>
+          </div>
+
+          <div class="center-actions">
+            <button id="imp-next-turn-btn" class="secondary">الدور التالي</button>
+            <button id="imp-go-vote-btn" class="primary big">انتقل إلى التصويت</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="imp-voting" class="panel setup-panel hidden">
+        <div class="imp-stepper">
+          <span class="imp-step done">✓ الأدوار</span>
+          <span class="imp-step done">✓ السوالف</span>
+          <span class="imp-step active">3. التصويت</span>
+          <span class="imp-step">4. التخمين</span>
+          <span class="imp-step">5. النتيجة</span>
+        </div>
+
+        <h2>من تشعر أنه خارج الدائرة؟</h2>
+        <p class="muted" id="imp-voter-prompt">صوّت اللاعب الأول ضد المشتبه به:</p>
+
+        <div id="imp-vote-grid" class="imp-vote-grid"></div>
+      </div>
+
+      <div id="imp-guess" class="panel setup-panel hidden">
+        <div class="imp-stepper">
+          <span class="imp-step done">✓ الأدوار</span>
+          <span class="imp-step done">✓ السوالف</span>
+          <span class="imp-step done">✓ التصويت</span>
+          <span class="imp-step active">4. التخمين</span>
+          <span class="imp-step">5. النتيجة</span>
+        </div>
+
+        <h2 id="imp-guess-title">محاولة إنقاذ!</h2>
+        <p class="muted" id="imp-guess-subtitle"></p>
+
+        <label>
+          خمّن الكلمة الأصلية التي كانت مع أغلبية اللاعبين:
+          <input id="imp-guess-input" type="text" placeholder="اكتب الكلمة هنا..." autocomplete="off" />
+        </label>
+
+        <div class="center-actions">
+          <button id="imp-guess-submit-btn" class="primary big">تأكيد التخمين</button>
+          <button id="imp-guess-skip-btn" class="secondary">تخطي التخمين</button>
+        </div>
+      </div>
+
+      <div id="imp-result" class="panel setup-panel hidden">
+        <div class="imp-stepper">
+          <span class="imp-step done">✓ الأدوار</span>
+          <span class="imp-step done">✓ السوالف</span>
+          <span class="imp-step done">✓ التصويت</span>
+          <span class="imp-step done">✓ التخمين</span>
+          <span class="imp-step active">5. النتيجة</span>
+        </div>
+
+        <h2 id="imp-result-title">انتهت الجولة!</h2>
+        <div id="imp-result-body" class="imp-result-body"></div>
+
+        <div class="center-actions">
+          <button id="imp-play-again-btn" class="primary big">جولة جديدة</button>
+          <button class="secondary big" onclick="openImpostorFlow()">تغيير اللاعبين</button>
+          <button class="secondary big" onclick="goToHub()">القائمة الرئيسية</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script src="questions.js"></script>
+  <script>
+  
+  window.ASBGHM_PARTY_HOST = "https://asbghm-party.7nfe10.workers.dev/";
+</script>
+<script type="module" src="online.js"></script>
+<script src="game.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
