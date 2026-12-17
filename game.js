@@ -5,6 +5,31 @@ const HELP_PER_TEAM = 3;
 const FEUD_ROUNDS_COUNT = 5;
 const LB_TURN_TIME = 30;
 
+// ===== Persistent Progress Storage =====
+const STORAGE_KEYS = {
+  feudUsed: "asbghm_feud_used_v1",
+  lbUsedPrompts: "asbghm_lb_used_prompts_v1",
+  triviaUsed: "asbghm_trivia_used_v1"
+};
+
+function loadSet(key) {
+  try {
+    return new Set(JSON.parse(localStorage.getItem(key) || "[]"));
+  } catch {
+    return new Set();
+  }
+}
+
+function saveSet(key, set) {
+  try {
+    localStorage.setItem(key, JSON.stringify([...set]));
+  } catch {}
+}
+
+function clearProgressStorage() {
+  Object.values(STORAGE_KEYS).forEach((k) => localStorage.removeItem(k));
+}
+
 // ===== Trivia State =====
 const state = {
   teamA: { name: "الفريق أ", score: 0, help: [] },
@@ -55,6 +80,22 @@ const lbState = {
   gameOver: false
 };
 
+// ===== Game 4: Impostor State =====
+const impostorState = {
+  players: [],
+  pair: null,
+  roleIndex: 0,
+  askerIndex: 0,
+  answererIndex: 1,
+  promptIndex: 0,
+  votes: {},
+  votingIndex: 0,
+  suspectIndex: null,
+  guessCorrect: false
+};
+
+const IMP_AVATARS = ["🧑‍🌾", "🧑‍💻", "🧑‍🚀", "🧑‍🎨", "🕵️", "🧙", "🥷", "👩‍🔬"];
+
 // ===== Helpers =====
 function $(id) {
   return document.getElementById(id);
@@ -87,6 +128,7 @@ const ALL_SCREENS = [
   "hub-screen",
   "feud-screen",
   "leaderboard-screen",
+  "impostor-screen",
   "step-names",
   "step-categories",
   "step-help",
@@ -139,13 +181,39 @@ function openLeaderboardFlow() {
   populateLbTopics();
 }
 
+function openImpostorFlow() {
+  clearTimer();
+  clearLbTimer();
+  setHidden("winner-modal", true);
+  setHidden("question-modal", true);
+  hideScreens(ALL_SCREENS);
+  setHidden("impostor-screen", false);
+  setHidden("imp-setup", false);
+  setHidden("imp-roles", true);
+  setHidden("imp-discussion", true);
+  setHidden("imp-voting", true);
+  setHidden("imp-guess", true);
+  setHidden("imp-result", true);
+  setHidden("global-home-btn", false);
+}
+
 // ===== Game 3: Leaderboard Logic =====
 function populateLbTopics() {
   const select = $("lb-topic-select");
   if (!select) return;
   select.innerHTML = "";
   if (typeof LEADERBOARD_PROMPTS === "undefined") return;
-  LEADERBOARD_PROMPTS.forEach((p) => {
+
+  const usedPrompts = loadSet(STORAGE_KEYS.lbUsedPrompts);
+  let pool = LEADERBOARD_PROMPTS.filter((p) => !usedPrompts.has(p.id));
+
+  if (pool.length === 0) {
+    usedPrompts.clear();
+    saveSet(STORAGE_KEYS.lbUsedPrompts, usedPrompts);
+    pool = LEADERBOARD_PROMPTS;
+  }
+
+  pool.forEach((p) => {
     const opt = document.createElement("option");
     opt.value = p.id;
     opt.textContent = p.title;
@@ -154,11 +222,30 @@ function populateLbTopics() {
 }
 
 function startLeaderboardGame() {
+  if (typeof LEADERBOARD_PROMPTS === "undefined") return;
+
   const nameA = $("lb-player-a-input").value.trim() || "اللاعب الأول";
   const nameB = $("lb-player-b-input").value.trim() || "اللاعب الثاني";
   const turns = parseInt($("lb-turns-select").value, 10) || 5;
   const topicId = $("lb-topic-select").value;
-  const prompt = LEADERBOARD_PROMPTS.find((p) => p.id === topicId) || LEADERBOARD_PROMPTS[0];
+
+  const usedPrompts = loadSet(STORAGE_KEYS.lbUsedPrompts);
+  let chosenPrompt = LEADERBOARD_PROMPTS.find((p) => p.id === topicId);
+  let lbPool = LEADERBOARD_PROMPTS.filter((p) => !usedPrompts.has(p.id));
+
+  if (lbPool.length === 0) {
+    usedPrompts.clear();
+    saveSet(STORAGE_KEYS.lbUsedPrompts, usedPrompts);
+    lbPool = LEADERBOARD_PROMPTS;
+  }
+
+  if (!chosenPrompt || usedPrompts.has(chosenPrompt.id)) {
+    chosenPrompt = shuffleArray(lbPool)[0] || LEADERBOARD_PROMPTS[0];
+  }
+
+  const prompt = chosenPrompt;
+  usedPrompts.add(prompt.id);
+  saveSet(STORAGE_KEYS.lbUsedPrompts, usedPrompts);
 
   lbState.playerA = { name: nameA, score: 0, guessesLeft: turns };
   lbState.playerB = { name: nameB, score: 0, guessesLeft: turns };
@@ -213,9 +300,7 @@ function renderLbScores() {
   $("lb-player-b-card").classList.toggle("active", !isA && !lbState.gameOver);
 
   const currentName = isA ? lbState.playerA.name : lbState.playerB.name;
-  $("lb-turn-indicator").textContent = lbState.gameOver
-    ? "انتهى التحدي"
-    : `دور: ${currentName}`;
+  $("lb-turn-indicator").textContent = lbState.gameOver ? "انتهى التحدي" : `دور: ${currentName}`;
 
   $("lb-turns-left-badge").textContent =
     `متبقي ${lbState.playerA.name}: ${lbState.playerA.guessesLeft} | ${lbState.playerB.name}: ${lbState.playerB.guessesLeft}`;
@@ -294,10 +379,7 @@ function submitLbGuess() {
   });
 
   $("lb-last-points").textContent = `آخر نقاط: +${ans.points} (${ans.tier})`;
-  showLbFeedback(
-    `✅ إجابة صحيحة: ${ans.name} — ${ans.tier} (+${ans.points} نقطة)!`,
-    "success"
-  );
+  showLbFeedback(`✅ إجابة صحيحة: ${ans.name} — ${ans.tier} (+${ans.points} نقطة)!`, "success");
 
   renderLbScores();
   renderLbDiscovered();
@@ -407,7 +489,15 @@ function startFeudGame() {
   feudState.startingTeam = "A";
   feudState.current = "A";
   feudState.roundIndex = 0;
-  feudState.rounds = shuffleArray(FEUD_QUESTIONS).slice(0, FEUD_ROUNDS_COUNT);
+
+  const usedFeud = loadSet(STORAGE_KEYS.feudUsed);
+  let feudPool = FEUD_QUESTIONS.filter((q) => !usedFeud.has(q.id));
+  if (feudPool.length < FEUD_ROUNDS_COUNT) {
+    usedFeud.clear();
+    saveSet(STORAGE_KEYS.feudUsed, usedFeud);
+    feudPool = FEUD_QUESTIONS;
+  }
+  feudState.rounds = shuffleArray(feudPool).slice(0, FEUD_ROUNDS_COUNT);
 
   setHidden("feud-setup", true);
   setHidden("feud-game", false);
@@ -427,6 +517,10 @@ function startFeudRound() {
   feudState.normalTeam = null;
   feudState.roundOver = false;
   feudState.current = feudState.startingTeam;
+
+  const savedFeud = loadSet(STORAGE_KEYS.feudUsed);
+  savedFeud.add(q.id);
+  saveSet(STORAGE_KEYS.feudUsed, savedFeud);
 
   $("feud-question").textContent = q.question;
   setHidden("feud-steal-banner", true);
@@ -500,11 +594,9 @@ function renderFeudScores() {
   $("feud-team-b-card").classList.toggle("active", activeTeam === "B");
 
   const activeName = activeTeam === "A" ? feudState.teamA.name : feudState.teamB.name;
-  $("feud-turn-indicator").textContent =
-    (feudState.stealMode ? "سرقة: " : "دور: ") + activeName;
+  $("feud-turn-indicator").textContent = (feudState.stealMode ? "سرقة: " : "دور: ") + activeName;
 
-  $("feud-round-badge").textContent =
-    `الجولة ${feudState.roundIndex + 1} من ${feudState.rounds.length}`;
+  $("feud-round-badge").textContent = `الجولة ${feudState.roundIndex + 1} من ${feudState.rounds.length}`;
 }
 
 function updateFeudBankBadge() {
@@ -759,6 +851,23 @@ function startGameFromLobby() {
   state.teamB.help = state.lobbyHelpB.map((id) => ({ id, used: false }));
   state.activeCategories = QUESTIONS.filter((c) => state.selectedCategoryIds.has(c.id));
   state.used.clear();
+
+  const savedTrivia = loadSet(STORAGE_KEYS.triviaUsed);
+  let allUsed = true;
+  state.activeCategories.forEach((cat, catIndex) => {
+    cat.questions.forEach((q, qIndex) => {
+      if (savedTrivia.has(`${cat.id}::${q.q}`)) {
+        state.used.add(`${catIndex}-${qIndex}`);
+      } else {
+        allUsed = false;
+      }
+    });
+  });
+
+  if (allUsed) {
+    state.used.clear();
+    saveSet(STORAGE_KEYS.triviaUsed, new Set());
+  }
 
   showStep("game-screen");
   renderScores();
@@ -1019,6 +1128,11 @@ function award(isCorrect) {
   }
 
   state.used.add(key);
+
+  const savedTrivia = loadSet(STORAGE_KEYS.triviaUsed);
+  savedTrivia.add(`${state.active.category.id}::${state.active.question.q}`);
+  saveSet(STORAGE_KEYS.triviaUsed, savedTrivia);
+
   state.currentPitActive = false;
   state.currentMultiplier = 1;
 
@@ -1065,6 +1179,270 @@ function showWinner() {
 
   $("winner-text").textContent = text;
   setHidden("winner-modal", false);
+}
+
+// ===== Game 4: Impostor Logic =====
+function startImpostorGame() {
+  const count = parseInt($("imp-player-count").value, 10) || 4;
+  let impCount = parseInt($("imp-impostor-count").value, 10) || 1;
+  if (count < 5) impCount = 1;
+  if (impCount >= count - 1) impCount = 1;
+
+  const rawNames = ($("imp-player-names").value || "")
+    .split(/[,،]/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+
+  const players = [];
+  for (let i = 0; i < count; i++) {
+    players.push({
+      name: rawNames[i] || `لاعب ${i + 1}`,
+      avatar: IMP_AVATARS[i % IMP_AVATARS.length],
+      word: "",
+      isImpostor: false
+    });
+  }
+
+  const pair = IMPOSTOR_PAIRS[Math.floor(Math.random() * IMPOSTOR_PAIRS.length)];
+  const indexes = players.map((_, idx) => idx);
+  const shuffledIdx = shuffleArray(indexes);
+  const impostorSet = new Set(shuffledIdx.slice(0, impCount));
+
+  players.forEach((p, idx) => {
+    if (impostorSet.has(idx)) {
+      p.isImpostor = true;
+      p.word = pair.impostor;
+    } else {
+      p.isImpostor = false;
+      p.word = pair.civilian;
+    }
+  });
+
+  impostorState.players = players;
+  impostorState.pair = pair;
+  impostorState.roleIndex = 0;
+  impostorState.askerIndex = 0;
+  impostorState.answererIndex = 1 % count;
+  impostorState.promptIndex = 0;
+  impostorState.votes = {};
+  impostorState.votingIndex = 0;
+  impostorState.suspectIndex = null;
+  impostorState.guessCorrect = false;
+
+  setHidden("imp-setup", true);
+  setHidden("imp-roles", false);
+  renderImpRoleStep();
+}
+
+function renderImpRoleStep() {
+  const p = impostorState.players[impostorState.roleIndex];
+  if (!p) return;
+
+  $("imp-current-player-name").textContent = p.name;
+  $("imp-card-category").textContent = impostorState.pair.category;
+  $("imp-card-word").textContent = p.word;
+
+  setHidden("imp-card-open", true);
+  setHidden("imp-card-closed", false);
+}
+
+function revealImpRoleCard() {
+  setHidden("imp-card-closed", true);
+  setHidden("imp-card-open", false);
+}
+
+function hideAndNextImpRole() {
+  impostorState.roleIndex++;
+  if (impostorState.roleIndex >= impostorState.players.length) {
+    setHidden("imp-roles", true);
+    setHidden("imp-discussion", false);
+    startImpDiscussion();
+  } else {
+    renderImpRoleStep();
+  }
+}
+
+function startImpDiscussion() {
+  impostorState.promptIndex = Math.floor(Math.random() * IMPOSTOR_PROMPTS.length);
+  $("imp-suggested-question").textContent = IMPOSTOR_PROMPTS[impostorState.promptIndex];
+  $("imp-round-label").textContent = "السؤال 1";
+  renderImpTable();
+}
+
+function renderImpTable() {
+  const ring = $("imp-table-ring");
+  ring.innerHTML = "";
+
+  const players = impostorState.players;
+  const n = players.length;
+  const asker = players[impostorState.askerIndex];
+  const answerer = players[impostorState.answererIndex];
+
+  $("imp-asker-display").textContent = asker ? asker.name : "—";
+  $("imp-answerer-display").textContent = answerer ? answerer.name : "—";
+
+  players.forEach((p, idx) => {
+    const angle = (-90 + (360 / n) * idx) * (Math.PI / 180);
+    const radiusX = 42;
+    const radiusY = 38;
+    const x = 50 + Math.cos(angle) * radiusX;
+    const y = 50 + Math.sin(angle) * radiusY;
+
+    const el = document.createElement("div");
+    el.className = "imp-avatar-seat";
+    el.style.left = `${x}%`;
+    el.style.top = `${y}%`;
+
+    let roleTag = "";
+    if (idx === impostorState.askerIndex) roleTag = "يسأل الحين";
+    else if (idx === impostorState.answererIndex) roleTag = "يجاوب";
+
+    el.innerHTML = `
+      <div class="imp-avatar-bubble">${idx === impostorState.askerIndex ? "؟" : "💬"}</div>
+      <div class="imp-avatar-frame ${idx === impostorState.askerIndex ? "asking" : ""}">
+        <span>${p.avatar}</span>
+      </div>
+      <div class="imp-avatar-name">${p.name}</div>
+      ${roleTag ? `<div class="imp-avatar-role">${roleTag}</div>` : ""}
+    `;
+    ring.appendChild(el);
+  });
+}
+
+function nextImpPrompt() {
+  impostorState.promptIndex = (impostorState.promptIndex + 1) % IMPOSTOR_PROMPTS.length;
+  $("imp-suggested-question").textContent = IMPOSTOR_PROMPTS[impostorState.promptIndex];
+}
+
+function nextImpTurn() {
+  const n = impostorState.players.length;
+  impostorState.answererIndex = (impostorState.askerIndex + 1) % n;
+  impostorState.askerIndex = impostorState.answererIndex;
+  impostorState.answererIndex = (impostorState.askerIndex + 1) % n;
+
+  const qNum = $("imp-round-label");
+  const currentNum = parseInt((qNum.textContent || "").replace(/\D/g, ""), 10) || 1;
+  qNum.textContent = `السؤال ${currentNum + 1}`;
+
+  renderImpTable();
+}
+
+function goToImpVoting() {
+  setHidden("imp-discussion", true);
+  setHidden("imp-voting", false);
+  impostorState.votes = {};
+  impostorState.votingIndex = 0;
+  renderImpVotingStep();
+}
+
+function renderImpVotingStep() {
+  const voter = impostorState.players[impostorState.votingIndex];
+  if (!voter) return;
+
+  $("imp-voter-prompt").textContent = `دور ${voter.name}: اضغط على اللاعب الذي تشك أنه خارج الدائرة (الجاسوس):`;
+
+  const grid = $("imp-vote-grid");
+  grid.innerHTML = "";
+
+  impostorState.players.forEach((p, idx) => {
+    if (idx === impostorState.votingIndex) return;
+
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "imp-vote-btn";
+    btn.innerHTML = `<span>${p.avatar}</span> <strong>${p.name}</strong>`;
+    btn.addEventListener("click", () => recordImpVote(idx));
+    grid.appendChild(btn);
+  });
+}
+
+function recordImpVote(suspectIdx) {
+  impostorState.votes[impostorState.votingIndex] = suspectIdx;
+  impostorState.votingIndex++;
+
+  if (impostorState.votingIndex >= impostorState.players.length) {
+    const tally = {};
+    Object.values(impostorState.votes).forEach((idx) => {
+      tally[idx] = (tally[idx] || 0) + 1;
+    });
+
+    let maxVotes = -1;
+    let topIdx = 0;
+    Object.entries(tally).forEach(([idxStr, count]) => {
+      if (count > maxVotes) {
+        maxVotes = count;
+        topIdx = parseInt(idxStr, 10);
+      }
+    });
+
+    impostorState.suspectIndex = topIdx;
+    goToImpGuess();
+  } else {
+    renderImpVotingStep();
+  }
+}
+
+function goToImpGuess() {
+  setHidden("imp-voting", true);
+  setHidden("imp-guess", false);
+
+  const suspect = impostorState.players[impostorState.suspectIndex];
+  $("imp-guess-title").textContent = `المشتبه به: ${suspect.name}`;
+  $("imp-guess-subtitle").textContent = suspect.isImpostor
+    ? `${suspect.name} هو الجاسوس فعلاً! لديه فرصة أخيرة لإنقاذ نفسه بتخمين الكلمة الأصلية.`
+    : `${suspect.name} بريء! لديه فرصة لتخمين الكلمة الأصلية ليكسب الجولة للفريق.`;
+
+  const input = $("imp-guess-input");
+  input.value = "";
+  input.focus();
+}
+
+function submitImpGuess(skip = false) {
+  const suspect = impostorState.players[impostorState.suspectIndex];
+  const raw = ($("imp-guess-input").value || "").trim();
+
+  if (!skip && raw) {
+    const norm = normalizeLbText(raw);
+    const target = normalizeLbText(impostorState.pair.civilian);
+    impostorState.guessCorrect = norm === target || target.includes(norm) || norm.includes(target);
+  } else {
+    impostorState.guessCorrect = false;
+  }
+
+  setHidden("imp-guess", true);
+  setHidden("imp-result", false);
+  renderImpResult();
+}
+
+function renderImpResult() {
+  const suspect = impostorState.players[impostorState.suspectIndex];
+  const impostors = impostorState.players.filter((p) => p.isImpostor);
+
+  let civiliansWin = false;
+  if (suspect.isImpostor && !impostorState.guessCorrect) {
+    civiliansWin = true;
+  }
+
+  $("imp-result-title").textContent = civiliansWin
+    ? "🎉 فاز المواطنون! تم كشف الجاسوس"
+    : "🕵️ فاز الجاسوس / الجواسيس!";
+
+  const impNames = impostors.map((p) => p.name).join(" و ");
+
+  $("imp-result-body").innerHTML = `
+    <div class="imp-result-cards">
+      <div class="imp-res-card civilian">
+        <span>الكلمة الأصلية (المواطنون)</span>
+        <strong>${impostorState.pair.civilian}</strong>
+      </div>
+      <div class="imp-res-card impostor">
+        <span>الكلمة المزيفة (الجاسوس)</span>
+        <strong>${impostorState.pair.impostor}</strong>
+      </div>
+    </div>
+    <p class="imp-res-line">الجاسوس كان: <strong>${impNames}</strong></p>
+    <p class="imp-res-line">المصوّت عليه: <strong>${suspect.name}</strong> ${suspect.isImpostor ? "(جاسوس)" : "(بريء)"} — ${impostorState.guessCorrect ? "نجح في تخمين الكلمة!" : "لم ينجح في التخمين"}</p>
+  `;
 }
 
 // ===== Init =====
@@ -1150,12 +1528,28 @@ function init() {
   on("lb-next-round-btn", "click", () => {
     setHidden("lb-game", true);
     setHidden("lb-setup", false);
+    populateLbTopics();
   });
   on("lb-reset-btn", "click", () => {
     clearLbTimer();
     setHidden("lb-game", true);
     setHidden("lb-setup", false);
+    populateLbTopics();
   });
+
+  // Impostor
+  on("imp-start-btn", "click", startImpostorGame);
+  on("imp-reveal-card-btn", "click", revealImpRoleCard);
+  on("imp-hide-card-btn", "click", hideAndNextImpRole);
+  on("imp-next-prompt-btn", "click", nextImpPrompt);
+  on("imp-next-turn-btn", "click", nextImpTurn);
+  on("imp-go-vote-btn", "click", goToImpVoting);
+  on("imp-guess-submit-btn", "click", () => submitImpGuess(false));
+  on("imp-guess-skip-btn", "click", () => submitImpGuess(true));
+  on("imp-guess-input", "keydown", (e) => {
+    if (e.key === "Enter") submitImpGuess(false);
+  });
+  on("imp-play-again-btn", "click", startImpostorGame);
 
   // Board click delegation
   const boardEl = $("board");
@@ -1167,4 +1561,113 @@ function init() {
       openQuestion(catIdx, qIdx);
     });
   }
+  if (typeof document !== "undefined") {
+  document.addEventListener("DOMContentLoaded", () => {
+    const statusBadge = document.getElementById("online-status-badge");
+    const nameInput = document.getElementById("online-name-input");
+    const codeInput = document.getElementById("online-code-input");
+    const createBtn = document.getElementById("online-create-btn");
+    const joinBtn = document.getElementById("online-join-btn");
+    const copyBtn = document.getElementById("online-copy-btn");
+    const leaveBtn = document.getElementById("online-leave-btn");
+    const roomInfo = document.getElementById("online-room-info");
+    const roomCodeEl = document.getElementById("online-room-code");
+    const playersEl = document.getElementById("online-players-list");
+
+    let current = null;
+
+    function renderState(roomState) {
+      if (!roomState) return;
+      roomCodeEl.textContent = roomState.code;
+      const names = (roomState.players || [])
+        .filter((p) => p.connected)
+        .map((p) => p.name)
+        .join("، ");
+      playersEl.textContent = names || "لا يوجد لاعبون";
+      roomInfo.classList.remove("hidden");
+      copyBtn.classList.remove("hidden");
+      leaveBtn.classList.remove("hidden");
+      statusBadge.textContent =
+        roomState.phase === "lobby" ? "في الانتظار" : "اللعبة جارية";
+    }
+
+    function bindRoom(api) {
+      if (current) current.close();
+      current = api;
+      window.Online.currentRoom = api;
+      roomCodeEl.textContent = api.room;
+      roomInfo.classList.remove("hidden");
+      copyBtn.classList.remove("hidden");
+      leaveBtn.classList.remove("hidden");
+    }
+
+    createBtn?.addEventListener("click", () => {
+      const name = nameInput.value.trim() || "المضيف";
+      const api = window.Online.createRoom({
+        name,
+        onOpen: () => {
+          statusBadge.textContent = "متصل";
+        },
+        onState: (s) => {
+          bindRoom(api);
+          renderState(s);
+        },
+        onEvent: (ev) => {
+          window.dispatchEvent(new CustomEvent("asbghm:online-event", { detail: ev }));
+        },
+        onError: (msg) => {
+          statusBadge.textContent = "خطأ: " + msg;
+        }
+      });
+    });
+
+    joinBtn?.addEventListener("click", () => {
+      const code = window.Online.normalizeRoomCode(codeInput.value);
+      if (!code) return alert("أدخل كود الغرفة");
+      const name = nameInput.value.trim() || "لاعب";
+      const api = window.Online.joinRoom(code, {
+        name,
+        onOpen: () => {
+          statusBadge.textContent = "متصل";
+        },
+        onState: (s) => {
+          bindRoom(api);
+          renderState(s);
+        },
+        onEvent: (ev) => {
+          window.dispatchEvent(new CustomEvent("asbghm:online-event", { detail: ev }));
+        },
+        onError: (msg) => {
+          statusBadge.textContent = "خطأ: " + msg;
+        }
+      });
+    });
+
+    copyBtn?.addEventListener("click", async () => {
+      if (!current) return;
+      const url = new URL(window.location.href);
+      url.searchParams.set("room", current.room);
+      try {
+        await navigator.clipboard.writeText(url.toString());
+        copyBtn.textContent = "تم النسخ ✓";
+        setTimeout(() => (copyBtn.textContent = "نسخ رابط الغرفة"), 1800);
+      } catch {
+        prompt("انسخ الرابط:", url.toString());
+      }
+    });
+
+    leaveBtn?.addEventListener("click", () => {
+      if (current) current.close();
+      current = null;
+      roomInfo.classList.add("hidden");
+      copyBtn.classList.add("hidden");
+      leaveBtn.classList.add("hidden");
+      statusBadge.textContent = "غير متصل";
+    });
+
+    // Auto-fill code if opened with ?room=ABC123
+    const urlCode = window.Online.getRoomFromUrl();
+    if (urlCode && codeInput) codeInput.value = urlCode;
+  });
+}
 }

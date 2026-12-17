@@ -157,7 +157,6 @@ const QUESTIONS = [
 ];
 
 // ===== Family Feud / ProtoQA Questions =====
-// Source: ProtoQA dataset (https://github.com/iesl/protoqa-data) — CC BY 4.0
 const FEUD_QUESTIONS = [
   {
     id: "feud-beach",
@@ -341,7 +340,7 @@ const FEUD_QUESTIONS = [
   }
 ];
 
-// ===== Game 3: Leaderboard / Rare Answers Prompts =====
+// ===== Game 3: Leaderboard Prompts =====
 const LEADERBOARD_PROMPTS = [
   {
     id: "ballon-dor",
@@ -476,4 +475,51 @@ const LEADERBOARD_PROMPTS = [
       { name: "النجم الأحمر بلغراد", points: 520, tier: "نادرة جداً", aliases: ["red star belgrade", "النجم الاحمر"] }
     ]
   }
+];
+
+// ===== Game 4: Impostor Pairs & Prompts =====
+const IMPOSTOR_PAIRS = [
+  { id: "imp-football", category: "رياضة", civilian: "كرة القدم", impostor: "كرة السلة" },
+  { id: "imp-coffee", category: "مشروبات", civilian: "قهوة عربية", impostor: "شاي كرك" },
+  { id: "imp-kabsa", category: "أكلات شعبية", civilian: "كبسة", impostor: "مندي" },
+  { id: "imp-riyadh", category: "مدن سعودية", civilian: "الرياض", impostor: "جدة" },
+  { id: "imp-camel", category: "حيوانات", civilian: "جمل", impostor: "حصان" },
+  { id: "imp-cat", category: "حيوانات", civilian: "قط", impostor: "كلب" },
+  { id: "imp-falcon", category: "طيور", civilian: "صقر", impostor: "نسر" },
+  { id: "imp-ps", category: "ألعاب", civilian: "PlayStation", impostor: "Xbox" },
+  { id: "imp-fifa", category: "ألعاب", civilian: "FIFA", impostor: "PES" },
+  { id: "imp-minecraft", category: "ألعاب", civilian: "Minecraft", impostor: "Roblox" },
+  { id: "imp-whatsapp", category: "تطبيقات", civilian: "WhatsApp", impostor: "Telegram" },
+  { id: "imp-youtube", category: "منصات", civilian: "YouTube", impostor: "TikTok" },
+  { id: "imp-netflix", category: "منصات بث", civilian: "Netflix", impostor: "Shahid" },
+  { id: "imp-pizza", category: "أكل", civilian: "بيتزا", impostor: "برجر" },
+  { id: "imp-apple", category: "فواكه", civilian: "تفاح", impostor: "برتقال" },
+  { id: "imp-piano", category: "آلات موسيقية", civilian: "بيانو", impostor: "جيتار" },
+  { id: "imp-oud", category: "آلات موسيقية", civilian: "عود", impostor: "قانون" },
+  { id: "imp-plane", category: "مواصلات", civilian: "طائرة", impostor: "هليكوبتر" },
+  { id: "imp-hospital", category: "أماكن", civilian: "مستشفى", impostor: "عيادة" },
+  { id: "imp-pyramid", category: "معالم", civilian: "الأهرامات", impostor: "برج إيفل" },
+  { id: "imp-winter", category: "فصول", civilian: "الشتاء", impostor: "الخريف" },
+  { id: "imp-book", category: "أشياء", civilian: "كتاب ورقي", impostor: "آيباد / تابلت" },
+  { id: "imp-teacher", category: "مهن", civilian: "معلم", impostor: "محاضر جامعي" },
+  { id: "imp-bakery", category: "أماكن", civilian: "مخبز", impostor: "حلواني" },
+  { id: "imp-umbrella", category: "أشياء", civilian: "مظلة مطر", impostor: "مظلة شمسية" },
+  { id: "imp-watch", category: "إكسسوارات", civilian: "ساعة يد", impostor: "سوار ذكي" },
+  { id: "imp-chess", category: "ألعاب طاولة", civilian: "شطرنج", impostor: "داما" },
+  { id: "imp-desert", category: "طبيعة", civilian: "صحراء رملية", impostor: "شاطئ رملي" },
+  { id: "imp-doctor", category: "مهن", civilian: "طبيب أسنان", impostor: "طبيب عيون" },
+  { id: "imp-cinema", category: "ترفيه", civilian: "سينما", impostor: "مسرح" }
+];
+
+const IMPOSTOR_PROMPTS = [
+  "لو وصفتها بكلمة وحدة، وش تقول؟",
+  "وين تحصلها غالباً؟",
+  "هل تنفع في الصيف ولا الشتاء؟",
+  "لو كانت شخصية، وش أول صفة فيها؟",
+  "وش الشي اللي يميزها عن غيرها؟",
+  "هل تحبها ولا تكرهها؟ ولماذا؟",
+  "كم مرة تستخدمها في الأسبوع؟",
+  "مين أشهر شخص يرتبط بها؟",
+  "لو سافرنا عشانها، وين نروح؟",
+  "وش الشي المشابه لها ولكن أرخص؟"
 ];
